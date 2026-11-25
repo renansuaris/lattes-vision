@@ -35,15 +35,15 @@ public final class ProducaoTecnicaParser {
             String className = el.className();
 
             if (isTitulo(tagName, className, texto)) {
-                if (textoBusca.contains("producao tecnica")) {
-                    dentroDaSecao = true;
-                    categoriaAtual = null;
-                    continue;
-                }
-
                 CategoriaProducaoTecnica categoriaDetectada = detectarCategoria(textoBusca);
                 if (dentroDaSecao && categoriaDetectada != null) {
                     categoriaAtual = categoriaDetectada;
+                    continue;
+                }
+
+                if (textoBusca.contains("producao tecnica")) {
+                    dentroDaSecao = true;
+                    categoriaAtual = null;
                     continue;
                 }
 

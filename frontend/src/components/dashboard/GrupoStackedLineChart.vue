@@ -95,7 +95,6 @@ function renderChart() {
     series: seriesConfig.map((serie) => ({
       name: serie.name,
       type: 'line',
-      stack: 'total',
       smooth: false,
       symbolSize: 5,
       emphasis: {
@@ -106,7 +105,7 @@ function renderChart() {
       },
       data: props.data.map((item) => item[serie.key]),
     })),
-  })
+  }, true)
 }
 
 function resizeChart() {

@@ -108,8 +108,9 @@ public class CsvExportService {
 
         for (Projeto projeto : pesquisador.getProjetos()) {
             if (!yearRange.includes(projeto.getAno())) continue;
-            escreverLinha(writer, nome, idLattes, "Projeto", projeto.getTipo(), projeto.getAno(), projeto.getTitulo(),
-                    null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            ProjetoTexto texto = separarTituloEDescricao(projeto.getTitulo());
+            escreverLinha(writer, nome, idLattes, "Projeto", projeto.getTipo(), projeto.getAno(), texto.titulo(),
+                    texto.descricao(), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         for (Banca banca : pesquisador.getBancas()) {
@@ -154,6 +155,21 @@ public class CsvExportService {
         return principal == null || principal.isBlank() ? alternativo : principal;
     }
 
+    private ProjetoTexto separarTituloEDescricao(String tituloComDescricao) {
+        if (tituloComDescricao == null) {
+            return new ProjetoTexto(null, null);
+        }
+
+        int separador = tituloComDescricao.indexOf("\n\n");
+        if (separador < 0) {
+            return new ProjetoTexto(tituloComDescricao, null);
+        }
+
+        String titulo = tituloComDescricao.substring(0, separador).strip();
+        String descricao = tituloComDescricao.substring(separador + 2).strip();
+        return new ProjetoTexto(titulo, descricao.isEmpty() ? null : descricao);
+    }
+
     private void escreverLinha(Writer writer, Object... valores) throws IOException {
         for (int indice = 0; indice < valores.length; indice++) {
             if (indice > 0) writer.write(';');
@@ -171,5 +187,8 @@ public class CsvExportService {
             valorSeguro = "'" + valor;
         }
         return valorSeguro.replace("\"", "\"\"");
+    }
+
+    private record ProjetoTexto(String titulo, String descricao) {
     }
 }
