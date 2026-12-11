@@ -46,6 +46,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -62,6 +64,7 @@ public class DashboardService {
     private static final String STATUS_CONCLUIDA = "CONCLUIDA";
     private static final String STATUS_EM_ANDAMENTO = "EM_ANDAMENTO";
     private static final YearRange ALL_YEARS = new YearRange(null, null);
+    private static final ZoneId FUSO_HORARIO_SINCRONIZACAO = ZoneId.of("America/Fortaleza");
 
     private final PesquisadorRepository pesquisadorRepository;
     private final ArtigoRepository artigoRepository;
@@ -195,7 +198,18 @@ public class DashboardService {
 
     private Pesquisador carregarOuSincronizar(String idLattes) {
         Optional<Pesquisador> pesquisadorExistente = pesquisadorRepository.findById(idLattes);
-        return pesquisadorExistente.orElseGet(() -> scraperService.sincronizarPesquisador(idLattes));
+        if (pesquisadorExistente.isEmpty()) {
+            return scraperService.sincronizarPesquisador(idLattes);
+        }
+
+        Pesquisador pesquisador = pesquisadorExistente.get();
+        if (pesquisador.getDataSincronizacao() == null
+                || !pesquisador.getDataSincronizacao().toLocalDate()
+                .equals(LocalDate.now(FUSO_HORARIO_SINCRONIZACAO))) {
+            return scraperService.sincronizarPesquisador(idLattes);
+        }
+
+        return pesquisador;
     }
 
     private ResumoPesquisadorDTO toResumoDTO(Pesquisador pesquisador, YearRange yearRange) {

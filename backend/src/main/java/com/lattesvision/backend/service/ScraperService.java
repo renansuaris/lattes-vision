@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -43,6 +44,7 @@ public class ScraperService {
     private static final int MAX_TENTATIVAS = 3;
     private static final long RETRY_BACKOFF_MS = 2000L;
     private static final Pattern PADRAO_DATA = Pattern.compile("(\\d{2})/(\\d{2})/(\\d{4})");
+    private static final ZoneId FUSO_HORARIO_SINCRONIZACAO = ZoneId.of("America/Fortaleza");
 
     private Playwright playwright;
     private Browser browser;
@@ -77,6 +79,7 @@ public class ScraperService {
         try (BrowserContext context = browser.newContext()) {
             Page pagePrincipal = context.newPage();
             id10 = resolverIdInterno(idLattes, id10, pagePrincipal);
+            salvarMapeamentoIdInterno(idLattes, id10, pesquisadorExistente);
             String htmlCompleto = baixarHtmlComRetry(id10, context, pagePrincipal);
             return parseESalvar(idLattes, id10, htmlCompleto);
         } catch (CurriculoLattesNaoEncontradoException e) {
@@ -128,6 +131,17 @@ public class ScraperService {
         return id10;
     }
 
+    private void salvarMapeamentoIdInterno(String idLattes, String id10, Pesquisador pesquisadorExistente) {
+        if (pesquisadorExistente != null && id10.equals(pesquisadorExistente.getIdInterno())) {
+            return;
+        }
+
+        Pesquisador pesquisador = pesquisadorExistente != null ? pesquisadorExistente : new Pesquisador();
+        pesquisador.setIdLattes(idLattes);
+        pesquisador.setIdInterno(id10);
+        repository.save(pesquisador);
+    }
+
     private String baixarHtmlComRetry(String id10, BrowserContext context, Page pagePrincipal) {
         RuntimeException ultimoErro = null;
 
@@ -156,7 +170,7 @@ public class ScraperService {
 
         pesquisador.setIdLattes(idLattes);
         pesquisador.setIdInterno(id10);
-        pesquisador.setDataSincronizacao(LocalDateTime.now());
+        pesquisador.setDataSincronizacao(LocalDateTime.now(FUSO_HORARIO_SINCRONIZACAO));
         pesquisador.setDataUltimaAtualizacao(extrairDataAtualizacao(doc));
 
         Element nome = doc.selectFirst("h2.nome");
