@@ -8,3 +8,8 @@ services:
       - 'POSTGRES_USER=admin'
     ports:
       - '5432:5432'
+    volumes:
+      - lattesvision_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  lattesvision_postgres_data:
